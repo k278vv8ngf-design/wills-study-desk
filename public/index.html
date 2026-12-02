@@ -54,6 +54,13 @@ h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.15;margin:0;te
 .cklist label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.cklist input{margin-top:4px;width:18px;height:18px;accent-color:var(--brass);flex:none}.cklist .ic{width:18px;text-align:center;flex:none}
 .cklist li.done>label>span:last-child{text-decoration:line-through;color:var(--muted)}.ckreads{grid-column:1/-1;list-style:none;margin:2px 0 0 26px;padding:0;display:grid;gap:4px;font-size:13.5px}.ckreads label{color:var(--muted)}
 .btn.sm{padding:5px 10px;font-size:13px}
+.law{margin-top:12px;border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:10px;background:var(--paper);padding:10px 12px;text-align:left;font-size:14px}
+.law .lawtitle{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:700}
+details.law>summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.lawsec+.lawsec{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.lawhead span{color:var(--muted)}.lawsrc{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.lawtext{max-height:300px;overflow:auto;padding-right:6px}.lawtext p{margin:0 0 6px;line-height:1.45}.lawgap{color:var(--muted);text-align:center}
+.lawamend{margin:6px 0 0;padding:6px 8px;border-radius:8px;background:var(--brass-soft);font-size:13px}
 .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;text-align:left;font-weight:600;color:var(--muted)}
 .nav:hover{background:var(--brass-soft);color:var(--ink)}
 .nav[aria-current="page"]{background:var(--ink);color:var(--paper)}
@@ -399,6 +406,22 @@ function resolveUnits(list){
   return list;
 }
 
+
+/* ---------- exact rule text ---------- */
+function lawLabel(k){ const m=k.match(/^(\S+ [\d-]+)(.*)$/); if(!m) return k; const [_,base,path]=m; const [code,num]=base.split(" ");
+  return code==="FRE"?`Rule ${num}${path}`:code==="RUFADAA"?`RUFADAA § ${num}${path}`:`${code} § ${num.replace("-","–")}${path}`; }
+function lawEntries(k){ const m=k.match(/^(\S+ [\d-]+)(.*)$/); const L=(C.law||{})[m[1]]; if(!L) return null; const path=m[2]||"";
+  let es=path?L.e.filter(e=>e.p.startsWith(path)):L.e; if(!es.length) es=L.e; return {L,es,path,base:m[1]}; }
+function lawHtml(keys,opts){ keys=(keys||[]).filter(k=>lawEntries(k)); if(!keys.length) return "";
+  const o=opts||{};
+  const blocks=keys.map(k=>{ const {L,es,path}=lawEntries(k); const minD=Math.min(...es.map(e=>e.d));
+    const amend=L.amend&&Object.keys(L.amend).filter(p=>!path||p.startsWith(path)||path.startsWith(p)).map(p=>`<p class="lawamend"><b>Update:</b> ${esc(L.amend[p])}</p>`).join("")||"";
+    return `<div class="lawsec"><div class="lawhead"><b>${esc(lawLabel(k))}</b> <span>${esc(L.title)}</span></div><div class="lawsrc">${esc(L.src)}${L.note?` · ${esc(L.note)}`:""}</div>
+    <div class="lawtext">${es.map(e=>e.t==="* * *"?`<p class="lawgap">* * *</p>`:`<p style="margin-left:${Math.max(0,e.d-minD)*1.1}em">${e.m?`<b>${esc(e.m)}</b> `:""}${esc(e.t)}</p>`).join("")}</div>${amend}</div>`; }).join("");
+  const label=o.label||"Full text";
+  return o.closed?`<details class="law"><summary>${label}: ${esc(keys.map(lawLabel).join(", "))}</summary>${blocks}</details>`
+                 :`<div class="law"><div class="lawtitle">${label}</div>${blocks}</div>`;
+}
 /* ---------- daily checklist ---------- */
 const TK_ICON={lesson:"▶",read:"📖",diag:"◎",set:"✎",problem:"✍",quiz:"?",tracker:"☰",cards:"▦",game:"◆",memory:"✦",journal:"✐",outline:"≡"};
 function tkDone(date,id){ return !!((S.check||{})[date]||{})[id]; }
@@ -493,7 +516,7 @@ function lessonPlayer(id){
   <div class="card" style="padding:10px"><div class="chapters" id="chaps">${l.chapters.map((c,i)=>`<button data-t="${c.t}" data-i="${i}"><time>${fmtT(c.t)}</time><span>${esc(c.title)}</span></button>`).join("")}</div></div></div>
   ${l.transcript&&l.transcript.length?`<div class="card transcript"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Transcript</h3><label class="muted" style="font-size:13px"><input type="checkbox" id="follow"> Follow along with the video</label></div>
    <p class="muted" style="font-size:13px;margin:6px 0 4px">Tap a time to jump the video there. Superscript numbers link to the readings for that point.</p>
-   ${l.transcript.map((x,i)=>`<div class="tsec" id="ts${i}"><div class="thead"><button data-t="${x.t}">${fmtT(x.t)}</button><h4>${esc(x.title)}</h4></div><p>${esc(x.text)}${x.refs.length?`<sup>${x.refs.map(n=>`<a href="#fn${l.id}-${n}" data-fn="${n}">${n}</a>`).join(",")}</sup>`:""}</p></div>`).join("")}
+   ${l.transcript.map((x,i)=>`<div class="tsec" id="ts${i}"><div class="thead"><button data-t="${x.t}">${fmtT(x.t)}</button><h4>${esc(x.title)}</h4></div><p>${esc(x.text)}${x.refs.length?`<sup>${x.refs.map(n=>`<a href="#fn${l.id}-${n}" data-fn="${n}">${n}</a>`).join(",")}</sup>`:""}</p>${x.note?`<p class="lawamend" style="margin:6px 0">${esc(x.note)}</p>`:""}${lawHtml(x.law,{closed:true,label:"Full text"})}</div>`).join("")}
    ${l.notes&&l.notes.length?`<div class="notes"><strong>References</strong><div class="muted" style="font-size:12.5px">${C.refNote||"Page numbers are PDF page numbers (the counter in your PDF viewer). <em>Learning Evidence</em> is your casebook (Merritt &amp; Simmons, 6th ed.); FRE is your Federal Rules of Evidence PDF; the <em>Short &amp; Happy Guide</em> is Beckman (2d ed.)."}</div><ol>${l.notes.map((n,i)=>`<li id="fn${l.id}-${i+1}">${esc(n).replace(/\*([^*]+)\*/g,"<em>$1</em>")} <a href="#" class="up" data-up="${i+1}" aria-label="Back to text">↩</a></li>`).join("")}</ol></div>`:""}
   </div>`:""}`;
   const v=$("#vid"), chaps=[...document.querySelectorAll("#chaps button")];
@@ -569,7 +592,7 @@ function vFlashInner(){
   const rateRow=(sugg)=>`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn ghost" data-r="0">Missed it</button><button class="btn" data-r="1">Got it</button><button class="btn brass" data-r="2">Easy</button></div>${sugg?`<p class="muted" style="text-align:center;margin:6px 0 0">${sugg}</p>`:""}`;
   if(!typeMode){
     box.innerHTML=top+`<div class="card flash" id="fc" tabindex="0" role="button" aria-label="Flip card">${flipped?`<div class="face back">${esc(c.back)}</div>`:`<div class="face">${esc(c.front)}</div>`}<div class="hint">${flipped?"How did you do?":"Click or press Space to flip"}</div></div>`
-      +(flipped?rateRow(""):`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn" id="flip">Flip</button></div>`);
+      +(flipped?lawHtml(c.law)+rateRow(""):`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn" id="flip">Flip</button></div>`);
     v.appendChild(box);
     const flip=()=>{ flipped=!flipped; render(); };
     $("#fc").onclick=flip; const fb=$("#flip"); if(fb) fb.onclick=flip;
@@ -586,7 +609,7 @@ function vFlashInner(){
     const terms=keyTerms(c.back); const hits=terms.filter(t=>termHit(t,typed)); const pct=terms.length?Math.round(100*hits.length/terms.length):0;
     const sugg = !typed.trim() ? "Suggested: Missed it" : pct>=70 ? `You hit ${hits.length} of ${terms.length} key terms. Suggested: Got it or Easy.` : pct>=40 ? `You hit ${hits.length} of ${terms.length} key terms. Compare carefully before you rate.` : `You hit ${hits.length} of ${terms.length} key terms. Suggested: Missed it.`;
     box.innerHTML=top+`<div class="card"><p class="big" style="margin:0 0 12px;font-size:22px">${esc(c.front)}</p>
-      <div class="compare"><div><h4>You wrote</h4><div class="box">${typed.trim()?esc(typed):'<span class="muted">(nothing)</span>'}</div></div><div><h4>Model answer</h4><div class="box">${esc(c.back)}</div></div></div>
+      <div class="compare"><div><h4>You wrote</h4><div class="box">${typed.trim()?esc(typed):'<span class="muted">(nothing)</span>'}</div></div><div><h4>Model answer</h4><div class="box">${esc(c.back)}</div>${lawHtml(c.law)}</div></div>
       <h4 style="margin:14px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Key terms (${pct}% covered)</h4>
       <div class="terms">${terms.map(t=>`<span class="chip ${hits.includes(t)?"term-hit":"term-miss"}">${hits.includes(t)?"✓ ":""}${esc(t)}</span>`).join("")}</div>
       <p class="muted" style="font-size:13px;margin:0">Key terms are a guide. You decide if you knew it.</p></div>`+rateRow(sugg);
@@ -792,7 +815,7 @@ function vQuiz(){
   <div class="card">${Q.past?`<span class="chip" style="margin-bottom:10px">${esc(Q.setName)} · #${Q.i+1}</span>`:""}<p class="big" style="margin:0 0 12px;font-size:21px">${esc(q.q)}</p>
   ${order.map((ci,k)=>{ let cls=""; if(answered){ if(ok.includes(ci)) cls="right"; else if(ci===Q.picked) cls="wrong"; }
     return `<button class="choice ${cls}" data-c="${ci}" ${answered?"disabled":""}><b>${"ABCDEF"[k]}.</b> ${esc(q.choices[ci])}</button>`; }).join("")}
-  ${answered?`<div class="why"><b>${ok.includes(Q.picked)?"Correct.":"Not quite."}</b> ${esc(q.why)}</div>${!ok.includes(Q.picked)?jBoxHtml(Q.jkey):""}<div class="row" style="margin-top:12px"><button class="btn" id="qn" ${!ok.includes(Q.picked)?"disabled":""}>${Q.i+1<Q.qs.length?"Next question":"See results"}</button></div>`:""}</div>`;
+  ${answered?`<div class="why"><b>${ok.includes(Q.picked)?"Correct.":"Not quite."}</b> ${esc(q.why)}</div>${lawHtml(q.law)}${!ok.includes(Q.picked)?jBoxHtml(Q.jkey):""}<div class="row" style="margin-top:12px"><button class="btn" id="qn" ${!ok.includes(Q.picked)?"disabled":""}>${Q.i+1<Q.qs.length?"Next question":"See results"}</button></div>`:""}</div>`;
   v.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
     Q.picked=+b.dataset.c; const good=ok.includes(Q.picked); if(good) Q.right++;
     (Q.log=Q.log||[]).push({unit:q.unit, topic:q.topic, good, qid:q.id});
@@ -965,12 +988,12 @@ function vOutline(){
   const units=C.lessons.map((l,i)=>{ const u=C.units.find(x=>x.id===l.unit);
     return `<details data-sec><summary>Unit ${i+1}: ${esc(u?u.title:l.title)}</summary>
     <p class="muted" style="margin:0 0 8px">${esc(l.title)}. Bracketed numbers point to the readings at the end of the unit.</p>
-    ${(l.transcript||[]).map(s=>`<div class="osec"><h4>${esc(s.title)}</h4>${s.points&&s.points.length?`<ul>${s.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}<p>${esc(s.text)}${olRefs(s.refs)}</p></div>`).join("")}
+    ${(l.transcript||[]).map(s=>`<div class="osec"><h4>${esc(s.title)}</h4>${s.points&&s.points.length?`<ul>${s.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}<p>${esc(s.text)}${olRefs(s.refs)}</p>${s.note?`<p class="lawamend" style="margin:6px 0">${esc(s.note)}</p>`:""}${lawHtml(s.law,{closed:true,label:"Full text"})}</div>`).join("")}
     ${l.notes&&l.notes.length?`<div class="osec refs"><h4>Readings for Unit ${i+1}</h4><p class="muted" style="margin-bottom:6px">PDF page numbers (the counter in your PDF viewer).</p><ol style="padding-left:22px;margin:0">${l.notes.map(n=>`<li style="margin-bottom:4px">${esc(n).replace(/\*([^*]+)\*/g,"<em>$1</em>")}</li>`).join("")}</ol></div>`:""}
     <div class="osec" data-keep><h4>My notes for Unit ${i+1}</h4><textarea rows="4" data-note="${esc(l.unit)}" placeholder="Your own notes, saved with your progress">${esc(S.notes[l.unit]||"")}</textarea></div></details>`; }).join("");
   const mem=C.memory&&C.memory.length?`<details data-sec><summary>Memory aids</summary>${C.memory.map(m=>`<div class="osec"><h4>${esc(m.title)} <span class="muted" style="font-weight:400">(Unit ${unitNum(m.unit)})</span></h4><p>${esc(m.trick)}</p><ul style="margin-top:6px">${m.items.map(x=>`<li><b>${esc(x.cue)}</b> ${esc(x.answer)}</li>`).join("")}</ul></div>`).join("")}</details>`:"";
   const tips=C.tips&&C.tips.length?`<details data-sec><summary>Study tips</summary>${C.tips.map(t=>`<div class="osec"><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join("")}</details>`:"";
-  const cards=`<details data-sec><summary>Rule review: every flashcard (${C.flashcards.length})</summary>${C.units.map((u,i)=>`<div class="osec"><h4>Unit ${i+1}: ${esc(u.title)}</h4><ul>${C.flashcards.filter(c=>c.unit===u.id).map(c=>`<li data-item><b>${esc(c.front)}</b> ${esc(c.back)}</li>`).join("")}</ul></div>`).join("")}</details>`;
+  const cards=`<details data-sec><summary>Rule review: every flashcard (${C.flashcards.length})</summary>${C.units.map((u,i)=>`<div class="osec"><h4>Unit ${i+1}: ${esc(u.title)}</h4><ul>${C.flashcards.filter(c=>c.unit===u.id).map(c=>`<li data-item><b>${esc(c.front)}</b> ${esc(c.back)}${lawHtml(c.law,{closed:true,label:"Full text"})}</li>`).join("")}</ul></div>`).join("")}</details>`;
   const probs=C.problems&&C.problems.length?`<details data-sec><summary>Written problems: model answers</summary>${C.problems.map(p=>`<div class="osec"><h4>${esc(p.title)}</h4><p><b>Facts.</b> ${esc(p.facts)}</p><p style="margin-top:6px"><b>Question.</b> ${esc(p.question)}</p><p style="margin-top:6px;white-space:pre-wrap"><b>Model answer.</b> ${esc(p.model)}</p><ul style="margin-top:6px">${p.points.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</details>`:"";
   v.innerHTML=`<p class="lead">Everything the app teaches in one place: lesson notes and full transcripts with readings, memory aids, study tips, every flashcard, and the written problems.${C.outlineUrl?` For an editable copy you can comment on, open your <a href="${esc(C.outlineUrl)}" target="_blank" rel="noopener">outline doc in Claude</a>.`:""}</p>
   <div class="row" style="margin-bottom:12px"><input id="olS" type="search" placeholder="Search, e.g. 803(4), Upjohn, collateral" value="${esc(olQ)}" style="flex:1;min-width:200px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit"><button class="btn ghost" id="olOpen">Expand all</button><button class="btn ghost" id="olClose">Collapse all</button></div>
