@@ -1,6 +1,6 @@
 # Wills, Trusts & Estates Study Desk (private)
 
-Offline study app for Professor Herbert's Fall 2026 Wills, Trusts & Estates final (Dec 8, 2026).
+Offline study app for the Fall 2026 Wills, Trusts & Estates final (Dec 8, 2026).
 Contains the professor's course materials: keep this repository private and the site behind Cloudflare Access.
 
 - `public/` is the app (served as static assets by a Cloudflare Worker, see `wrangler.jsonc`).
