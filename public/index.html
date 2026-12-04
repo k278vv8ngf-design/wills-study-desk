@@ -61,6 +61,7 @@ details.law>summary{cursor:pointer;font-weight:700;font-size:13.5px}
 .lawhead span{color:var(--muted)}.lawsrc{font-size:12px;color:var(--muted);margin:2px 0 6px}
 .lawtext{max-height:300px;overflow:auto;padding-right:6px}.lawtext p{margin:0 0 6px;line-height:1.45}.lawgap{color:var(--muted);text-align:center}
 .lawamend{margin:6px 0 0;padding:6px 8px;border-radius:8px;background:var(--brass-soft);font-size:13px}
+pre.tree{font-family:var(--mono),ui-monospace,Menlo,monospace;font-size:13.5px;line-height:1.35;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;margin:0 0 12px}
 .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;text-align:left;font-weight:600;color:var(--muted)}
 .nav:hover{background:var(--brass-soft);color:var(--ink)}
 .nav[aria-current="page"]{background:var(--ink);color:var(--paper)}
@@ -812,7 +813,7 @@ function vQuiz(){
   }
   const {q, order}=Q.qs[Q.i]; const answered=Q.picked!==null; const ok=q.accept||[q.answer];
   v.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="chip">Unit ${unitNum(q.unit)} · ${esc(unitTitle(q.unit))}</span><span class="muted">Question ${Q.i+1} of ${Q.qs.length} · ${Q.right} right</span></div>
-  <div class="card">${Q.past?`<span class="chip" style="margin-bottom:10px">${esc(Q.setName)} · #${Q.i+1}</span>`:""}<p class="big" style="margin:0 0 12px;font-size:21px">${esc(q.q)}</p>
+  <div class="card">${Q.past?`<span class="chip" style="margin-bottom:10px">${esc(Q.setName)} · #${Q.i+1}</span>`:""}${q.pre?`<pre class="tree">${esc(q.pre)}</pre>`:""}<p class="big" style="margin:0 0 12px;font-size:21px">${esc(q.q)}</p>
   ${order.map((ci,k)=>{ let cls=""; if(answered){ if(ok.includes(ci)) cls="right"; else if(ci===Q.picked) cls="wrong"; }
     return `<button class="choice ${cls}" data-c="${ci}" ${answered?"disabled":""}><b>${"ABCDEF"[k]}.</b> ${esc(q.choices[ci])}</button>`; }).join("")}
   ${answered?`<div class="why"><b>${ok.includes(Q.picked)?"Correct.":"Not quite."}</b> ${esc(q.why)}</div>${lawHtml(q.law)}${!ok.includes(Q.picked)?jBoxHtml(Q.jkey):""}<div class="row" style="margin-top:12px"><button class="btn" id="qn" ${!ok.includes(Q.picked)?"disabled":""}>${Q.i+1<Q.qs.length?"Next question":"See results"}</button></div>`:""}</div>`;
@@ -853,7 +854,7 @@ function emEntry(x,picked){ return {key:"em:"+x.id, src:"Emanuel "+x.label, qid:
 let jFilter="open", jUnits=[];
 function vJournal(){
   const v=$("#view"); const J=jList(); const open=J.filter(j=>!j.resolved).length;
-  v.innerHTML=`<p class="lead">Every question you miss lands here: ${["quizzes",(C.sets&&C.sets.length)?"your professor's sets":"","the diagnostic",C.practice?esc(C.practice.name)+" questions":""].filter(Boolean).join(", ")}. For each one, write why your answer was wrong. Explaining the mistake is what stops you from repeating it.</p>
+  v.innerHTML=`<p class="lead">Every question you miss lands here: ${["quizzes",(C.sets&&C.sets.length)?(C.setsLabel||"your professor's sets"):"","the diagnostic",C.practice?esc(C.practice.name)+" questions":""].filter(Boolean).join(", ")}. For each one, write why your answer was wrong. Explaining the mistake is what stops you from repeating it.</p>
   <div class="row" style="margin-bottom:12px"><div class="unitpick" style="margin:0">${[["open",`Needs a response (${open})`],["all",`All entries (${J.length})`]].map(([k,l])=>`<button data-jf="${k}" aria-pressed="${jFilter===k}">${l}</button>`).join("")}</div>${J.some(j=>findQ(j.set,j.qid))?`<button class="btn ghost" id="jRetry">Retry these questions</button>`:""}</div>`;
   v.appendChild(unitPicker(jUnits,s=>{ jUnits=s; render(); }));
   const list=J.filter(j=>(jFilter==="all"||!j.resolved)&&(!jUnits.length||jUnits.includes(j.unit)));
@@ -882,7 +883,7 @@ let diagView=null, em=null;
 function diagLast(){ const d=S.diag||{}; return [d.app,d.em].filter(Boolean).sort((a,b)=>a.date<b.date?1:-1)[0]; }
 function diagCardHtml(){ const last=diagLast();
   return `<div class="card" style="margin-bottom:22px;border:2px solid var(--ink)"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Diagnostic check-in</h3>${last?`<span class="pill">Last taken ${last.date}</span>`:""}</div>
-  <p class="muted" style="margin:6px 0 12px">Find out where to focus. Take a ${C.units.length*3}-question mixed diagnostic (3 per unit${(C.sets&&C.sets.length)?", including your professor's questions":""})${C.practice?", or enter the answers you chose on "+esc(C.practice.name)+" questions from your PDF":""}. Either way you get a focus plan by unit and topic, and every miss goes to your journal.</p>
+  <p class="muted" style="margin:6px 0 12px">Find out where to focus. Take a ${C.units.length*3}-question mixed diagnostic (3 per unit${(C.sets&&C.sets.length)?", including "+(C.setsDiagLabel||"your professor's questions"):""})${C.practice?", or enter the answers you chose on "+esc(C.practice.name)+" questions from your PDF":""}. Either way you get a focus plan by unit and topic, and every miss goes to your journal.</p>
   <div class="row"><button class="btn brass" id="dgStart">Take the diagnostic</button>${C.practice?`<button class="btn" id="dgEm">Enter Emanuel answers</button>`:""}${last?`<button class="btn ghost" id="dgRep">See my focus plan</button>`:""}</div></div>`; }
 function wireDiagCard(v){ const a=v.querySelector("#dgStart"); if(a) a.onclick=diagStart;
   const b=v.querySelector("#dgEm"); if(b) b.onclick=()=>{ em={mode:"sample",ans:{},graded:false,units:[]}; diagView="em"; render(); };

@@ -1,4 +1,4 @@
-const VER="a755db195e", SHELL=["./", "index.html", "content.json", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"], VIDS=["videos/L1.mp4", "videos/L2.mp4", "videos/L3.mp4", "videos/L4.mp4", "videos/L5.mp4", "videos/L6.mp4", "videos/L7.mp4", "videos/L8.mp4"], CACHE="sd-"+VER;
+const VER="d0b61898c2", SHELL=["./", "index.html", "content.json", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"], VIDS=["videos/L1.mp4", "videos/L2.mp4", "videos/L3.mp4", "videos/L4.mp4", "videos/L5.mp4", "videos/L6.mp4", "videos/L7.mp4", "videos/L8.mp4"], CACHE="sd-"+VER;
 async function tell(m){ (await self.clients.matchAll({includeUncontrolled:true})).forEach(c=>c.postMessage(m)); }
 self.addEventListener("install",e=>{ e.waitUntil((async()=>{ const c=await caches.open(CACHE); await c.addAll(SHELL); })()); self.skipWaiting(); });
 self.addEventListener("activate",e=>{ e.waitUntil((async()=>{
